@@ -45,6 +45,14 @@ class Repository(ctx: Context) {
 
     fun addList(name: String, url: String) = saveLists(getLists() + M3uList(name, url))
 
+    /** Añade las fuentes recomendadas que falten. Devuelve cuántas se añadieron. */
+    fun addRecommended(): Int {
+        val current = getLists()
+        val missing = RECOMMENDED.filter { r -> current.none { it.url == r.url } }
+        if (missing.isNotEmpty()) saveLists(current + missing)
+        return missing.size
+    }
+
     fun removeList(index: Int) = saveLists(getLists().filterIndexed { i, _ -> i != index })
 
     var onlySports: Boolean
@@ -148,9 +156,19 @@ class Repository(ctx: Context) {
     companion object {
         const val UA = "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Mobile Safari/537.36"
 
-        // Lista pública de canales deportivos gratuitos (iptv-org)
-        val DEFAULT_LISTS = listOf(
-            M3uList("iptv-org Deportes", "https://iptv-org.github.io/iptv/categories/sports.m3u")
+        // Fuentes públicas y gratuitas. La app deja solo los canales de deportes.
+        val RECOMMENDED = listOf(
+            M3uList("iptv-org Deportes (mundo)", "https://iptv-org.github.io/iptv/categories/sports.m3u"),
+            M3uList("Free-TV (Pluto, Samsung TV Plus, Roku, Plex)", "https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8"),
+            M3uList("Puerto Rico", "https://iptv-org.github.io/iptv/countries/pr.m3u"),
+            M3uList("Estados Unidos", "https://iptv-org.github.io/iptv/countries/us.m3u"),
+            M3uList("México", "https://iptv-org.github.io/iptv/countries/mx.m3u"),
+            M3uList("República Dominicana", "https://iptv-org.github.io/iptv/countries/do.m3u"),
+            M3uList("España", "https://iptv-org.github.io/iptv/countries/es.m3u"),
+            M3uList("Argentina", "https://iptv-org.github.io/iptv/countries/ar.m3u"),
+            M3uList("Colombia", "https://iptv-org.github.io/iptv/countries/co.m3u"),
+            M3uList("Reino Unido", "https://iptv-org.github.io/iptv/countries/uk.m3u")
         )
+        val DEFAULT_LISTS = RECOMMENDED
     }
 }

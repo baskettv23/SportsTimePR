@@ -288,6 +288,18 @@ class MainActivity : AppCompatActivity() {
                 render()
             }
         }
+        val recBtn = Button(this).apply {
+            text = "★ Añadir fuentes gratis de deportes"
+            setOnClickListener {
+                val n = repo.addRecommended()
+                Toast.makeText(
+                    this@MainActivity,
+                    if (n > 0) "Se añadieron $n fuentes" else "Ya tienes todas las fuentes recomendadas",
+                    Toast.LENGTH_SHORT
+                ).show()
+                render()
+            }
+        }
         val only = CheckBox(this).apply {
             text = "Mostrar solo canales de deportes"
             isChecked = repo.onlySports
@@ -298,6 +310,7 @@ class MainActivity : AppCompatActivity() {
         root.addView(nameIn)
         root.addView(urlIn)
         root.addView(addBtn)
+        root.addView(recBtn)
         root.addView(only)
 
         AlertDialog.Builder(this)
