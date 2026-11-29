@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#0B0F17</color>
+    <color name="surface">#151B26</color>
+    <color name="surface2">#1E2633</color>
+    <color name="purple">#552583</color>
+    <color name="gold">#FDB927</color>
+    <color name="text">#F3F4F6</color>
+    <color name="muted">#9CA3AF</color>
+    <color name="ic_bg">#552583</color>
+</resources>

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Balón dorado -->
+    <path
+        android:fillColor="#FDB927"
+        android:pathData="M26,54a28,28 0 1,0 56,0a28,28 0 1,0 -56,0z" />
+    <!-- Costuras -->
+    <path
+        android:strokeColor="#1A1033"
+        android:strokeWidth="2.5"
+        android:pathData="M54,26L54,82M26,54L82,54M35,34Q47,54 35,74M73,34Q61,54 73,74" />
+    <!-- Botón de play -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:strokeColor="#1A1033"
+        android:strokeWidth="2"
+        android:pathData="M62,62L62,84L80,73Z" />
+</vector>
