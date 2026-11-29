@@ -32,7 +32,7 @@ import java.util.concurrent.Executors
 class GamesActivity : AppCompatActivity() {
 
     data class Team(val name: String, val abbr: String, val logo: String?, val color: Int, val score: String, val record: String)
-    data class Game(val home: Team, val away: Team, val status: String, val state: String, val time: String, val tv: List<String>)
+    data class Game(val id: String, val path: String, val home: Team, val away: Team, val status: String, val state: String, val time: String, val tv: List<String>)
 
     private enum class League(val label: String, val path: String) {
         TODOS("⭐ Todos", ""),
@@ -322,7 +322,7 @@ class GamesActivity : AppCompatActivity() {
             }
 
             val time = runCatching { hour.format(iso.parse(e.getString("date"))!!) }.getOrDefault("")
-            out.add(Game(home, away, statusType.optString("shortDetail"), state, time, tv.toList()))
+            out.add(Game(e.optString("id"), lg.path, home, away, statusType.optString("shortDetail"), state, time, tv.toList()))
         }
         // En vivo primero, luego por empezar, luego terminados
         return out.sortedBy { when (it.state) { "in" -> 0; "pre" -> 1; else -> 2 } }
@@ -347,7 +347,7 @@ class GamesActivity : AppCompatActivity() {
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply { setMargins(dp(12), dp(6), dp(12), dp(6)) }
             isClickable = true
-            setOnClickListener { showChannels(g) }
+            setOnClickListener { openDetail(g) }
         }
 
         // Estado
@@ -407,53 +407,14 @@ class GamesActivity : AppCompatActivity() {
         })
     }
 
-    // ---------- Canales que lo transmiten ----------
-
-    private fun norm(s: String) = s.lowercase().replace(Regex("[^a-z0-9]+"), " ").trim()
-
-    /** Busca en tus listas los canales con el nombre de la cadena (ESPN, TNT, NBA TV…). */
-    private fun matches(network: String): List<Channel> {
-        val n = norm(network)
-        if (n.isEmpty()) return emptyList()
-        val rx = Regex("(^| )" + Regex.escape(n) + "( |$)")
-        return channels.filter { rx.containsMatchIn(norm(it.name)) }
-    }
-
-    private fun showChannels(g: Game) {
-        val title = "${g.away.name} @ ${g.home.name}"
-        val found = LinkedHashMap<String, Channel>()
-        g.tv.forEach { net -> matches(net).forEach { found[it.url] = it } }
-        // También canales con el nombre de los equipos
-        listOf(g.home.name, g.away.name).forEach { team ->
-            if (team.length > 3) matches(team).forEach { found[it.url] = it }
-        }
-        val opts = found.values.toList()
-
-        if (opts.isEmpty()) {
-            AlertDialog.Builder(this)
-                .setTitle(title)
-                .setMessage(
-                    (if (g.tv.isEmpty()) "Todavía no se ha anunciado el canal."
-                    else "Lo transmite: ${g.tv.joinToString(", ")}.") +
-                        "\n\nNo encontré ese canal en tus listas. Añade una lista que lo tenga en «Listas» y pulsa «Actualizar»."
-                )
-                .setPositiveButton("OK", null)
-                .show()
-            return
-        }
-        AlertDialog.Builder(this)
-            .setTitle("📺 $title")
-            .setItems(opts.map { "${it.name}  ·  ${it.source}" }.toTypedArray()) { _, i ->
-                val c = opts[i]
-                startActivity(
-                    Intent(this, PlayerActivity::class.java)
-                        .putExtra("url", c.url)
-                        .putExtra("name", c.name)
-                        .putExtra("ua", c.userAgent)
-                        .putExtra("ref", c.referrer)
-                )
-            }
-            .setNegativeButton("Cerrar", null)
-            .show()
+    private fun openDetail(g: Game) {
+        startActivity(
+            Intent(this, GameDetailActivity::class.java)
+                .putExtra("path", g.path)
+                .putExtra("id", g.id)
+                .putExtra("home", g.home.name)
+                .putExtra("away", g.away.name)
+                .putStringArrayListExtra("tv", ArrayList(g.tv))
+        )
     }
 }
