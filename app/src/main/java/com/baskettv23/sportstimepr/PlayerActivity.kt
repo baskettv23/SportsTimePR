@@ -55,6 +55,8 @@ class PlayerActivity : AppCompatActivity() {
     private var index = 0
     private var current: Channel? = null
     private var triedHls = false
+    private var uaList: List<String> = emptyList()
+    private var uaIndex = 0
     private var resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
     private var videoRatio = Rational(16, 9)
 
@@ -120,9 +122,21 @@ class PlayerActivity : AppCompatActivity() {
 
     // ---------- Reproducción ----------
 
+    private fun hostOf(url: String): String =
+        try { java.net.URL(url).host } catch (e: Exception) { "" }
+
+    private val prefs by lazy { getSharedPreferences("sportstimepr", MODE_PRIVATE) }
+
     private fun play(ch: Channel) {
         current = ch
         triedHls = false
+        // Orden de prueba: el de la lista, el que funcionó antes con ese servidor, y los más comunes de IPTV
+        uaList = listOfNotNull(
+            ch.userAgent?.takeIf { it.isNotBlank() },
+            prefs.getString("ua_" + hostOf(ch.url), null),
+            *USER_AGENTS
+        ).distinct()
+        uaIndex = 0
         title.text = if (queue.size > 1) "${ch.name}  (${index + 1}/${queue.size})" else ch.name
         start(ch, null)
     }
@@ -131,7 +145,7 @@ class PlayerActivity : AppCompatActivity() {
         player?.release()
         player = null
 
-        val ua = ch.userAgent?.takeIf { it.isNotBlank() } ?: Repository.UA
+        val ua = uaList.getOrElse(uaIndex) { Repository.UA }
         val http = DefaultHttpDataSource.Factory()
             .setUserAgent(ua)
             .setAllowCrossProtocolRedirects(true)
@@ -150,6 +164,14 @@ class PlayerActivity : AppCompatActivity() {
 
         p.addListener(object : Player.Listener {
             override fun onPlayerError(error: PlaybackException) {
+                // 401/403: algunos servidores IPTV solo aceptan ciertos reproductores (VLC, Smarters…)
+                val code = httpCode(error)
+                if ((code == 401 || code == 403) && uaIndex < uaList.size - 1) {
+                    uaIndex++
+                    show("Probando otro modo… (${uaIndex + 1}/${uaList.size})")
+                    playerView.post { start(ch, mime) }
+                    return
+                }
                 // Muchos enlaces IPTV son HLS sin ".m3u8" en la URL: se reintenta como HLS
                 if (!triedHls && mime == null) {
                     triedHls = true
@@ -163,6 +185,13 @@ class PlayerActivity : AppCompatActivity() {
                     return
                 }
                 showError(error)
+            }
+
+            override fun onPlaybackStateChanged(state: Int) {
+                // Se recuerda qué modo funcionó con este servidor
+                if (state == Player.STATE_READY) {
+                    prefs.edit().putString("ua_" + hostOf(ch.url), ua).apply()
+                }
             }
 
             override fun onVideoSizeChanged(videoSize: VideoSize) {
@@ -186,19 +215,26 @@ class PlayerActivity : AppCompatActivity() {
         player = p
     }
 
-    /** Explica el error en español, con el código del servidor si lo hay. */
-    private fun explain(error: PlaybackException): Pair<String, String> {
+    private fun httpCode(error: PlaybackException): Int? {
         var cause: Throwable? = error.cause
-        var http: Int? = null
         while (cause != null) {
-            if (cause is HttpDataSource.InvalidResponseCodeException) { http = cause.responseCode; break }
+            if (cause is HttpDataSource.InvalidResponseCodeException) return cause.responseCode
             cause = cause.cause
         }
+        return null
+    }
+
+    /** Explica el error en español, con el código del servidor si lo hay. */
+    private fun explain(error: PlaybackException): Pair<String, String> {
+        val http = httpCode(error)
         if (http != null) return when (http) {
             404, 410 -> "El enlace ya no existe ($http)" to
                 "Quien mantiene la lista lo borró o lo cambió. Actualiza tus listas (⟳) por si ya tiene uno nuevo."
-            401, 403 -> "El servidor bloqueó el canal ($http)" to
-                "Puede estar limitado a otro país o necesitar un permiso que la lista no trae."
+            401 -> "El servidor no aceptó la cuenta ($http)" to
+                "Probé ${uaList.size} modos de conexión y ninguno entró. Lo más seguro es que la suscripción de esa lista venció, " +
+                "o que la cuenta está abierta en otro aparato a la vez. Pruébala en otra app (VLC o IPTV Smarters) para confirmar."
+            403 -> "El servidor bloqueó el canal ($http)" to
+                "Probé ${uaList.size} modos de conexión. Puede estar limitado a otro país o necesitar un permiso que la lista no trae."
             429 -> "Demasiadas conexiones ($http)" to
                 "El servidor está recibiendo muchas personas. Espera un poco e intenta de nuevo."
             in 500..599 -> "El servidor está caído o lleno ($http)" to
@@ -435,5 +471,17 @@ class PlayerActivity : AppCompatActivity() {
         handler.removeCallbacksAndMessages(null)
         player?.release()
         player = null
+    }
+
+    companion object {
+        /** Nombres de reproductor que más aceptan los servidores IPTV. */
+        private val USER_AGENTS = arrayOf(
+            "VLC/3.0.20 LibVLC/3.0.20",
+            "IPTVSmartersPlayer",
+            Repository.UA,
+            "okhttp/4.12.0",
+            "ExoPlayerLib/2.19.1",
+            "Lavf/58.76.100"
+        )
     }
 }
