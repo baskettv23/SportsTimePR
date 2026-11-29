@@ -76,11 +76,29 @@
                 style="@style/Widget.Material3.Button.OutlinedButton"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="8dp"
+                android:layout_marginEnd="6dp"
                 android:layout_weight="1"
                 android:maxLines="1"
+                android:paddingStart="4dp"
+                android:paddingEnd="4dp"
                 android:text="📋 Listas"
+                android:textSize="13sp"
                 android:textColor="@color/gold"
+                app:strokeColor="@color/gold" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnGames"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:maxLines="1"
+                android:paddingStart="4dp"
+                android:paddingEnd="4dp"
+                android:text="🗓 Juegos"
+                android:textColor="@color/gold"
+                android:textSize="13sp"
                 app:strokeColor="@color/gold" />
 
             <com.google.android.material.button.MaterialButton
@@ -88,6 +106,9 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
+                android:paddingStart="4dp"
+                android:paddingEnd="4dp"
+                android:textSize="13sp"
                 android:backgroundTint="@color/gold"
                 android:maxLines="1"
                 android:text="⟳ Actualizar"

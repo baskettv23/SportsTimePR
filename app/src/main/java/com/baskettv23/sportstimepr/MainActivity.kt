@@ -68,6 +68,9 @@ class MainActivity : AppCompatActivity() {
 
         btnUpdate.setOnClickListener { refresh() }
         findViewById<View>(R.id.btnLists).setOnClickListener { showListsDialog() }
+        findViewById<View>(R.id.btnGames).setOnClickListener {
+            startActivity(Intent(this, GamesActivity::class.java))
+        }
         findViewById<View>(R.id.btnSettings).setOnClickListener {
             startActivity(Intent(this, SettingsActivity::class.java))
         }
@@ -99,9 +102,11 @@ class MainActivity : AppCompatActivity() {
             backgroundTintList = ColorStateList.valueOf(t.accent)
             setTextColor(t.onAccent)
         }
-        findViewById<MaterialButton>(R.id.btnLists).apply {
-            strokeColor = ColorStateList.valueOf(t.headerText)
-            setTextColor(t.headerText)
+        listOf(R.id.btnLists, R.id.btnGames).forEach { id ->
+            findViewById<MaterialButton>(id).apply {
+                strokeColor = ColorStateList.valueOf(t.headerText)
+                setTextColor(t.headerText)
+            }
         }
         progress.setIndicatorColor(t.accent)
         if (adapter.surfaceColor != t.surface) {
