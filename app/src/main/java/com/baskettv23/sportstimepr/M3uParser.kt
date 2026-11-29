@@ -15,7 +15,10 @@ object M3uParser {
         return -1
     }
 
-    fun parse(text: String, source: String, onlySports: Boolean): List<Channel> {
+    fun parse(text: String, source: String, onlySports: Boolean): List<Channel> =
+        parseLines(text.lineSequence(), source, onlySports)
+
+    fun parseLines(lines: Sequence<String>, source: String, onlySports: Boolean): List<Channel> {
         val out = ArrayList<Channel>()
         var name: String? = null
         var logo: String? = null
@@ -24,7 +27,7 @@ object M3uParser {
         var ua: String? = null
         var ref: String? = null
 
-        for (raw in text.lineSequence()) {
+        for (raw in lines) {
             val line = raw.trim().removePrefix("﻿")
             if (line.isEmpty()) continue
             when {

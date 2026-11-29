@@ -78,23 +78,38 @@ class Repository(ctx: Context) {
         val errors = mutableListOf<String>()
         val result = ArrayList<Channel>()
         val seen = HashSet<String>()
+        val sportsOnly = onlySports
         for (l in lists) {
             try {
-                val parsed = M3uParser.parse(download(l.url), l.name, onlySports)
+                val conn = open(l.url)
+                val parsed = try {
+                    conn.inputStream.bufferedReader(Charsets.UTF_8).useLines {
+                        M3uParser.parseLines(it, l.name, sportsOnly)
+                    }
+                } finally {
+                    conn.disconnect()
+                }
                 if (parsed.isEmpty()) errors.add("${l.name}: no se encontraron canales de deportes")
                 parsed.forEach { if (seen.add(it.url)) result.add(it) }
-            } catch (e: Exception) {
+            } catch (e: OutOfMemoryError) {
+                errors.add("${l.name}: la lista es demasiado grande")
+            } catch (e: Throwable) {
                 errors.add("${l.name}: ${e.message ?: e.javaClass.simpleName}")
             }
         }
         // Si todo falló (sin internet, etc.) se conserva lo que había
         if (result.isEmpty() && lists.isNotEmpty()) return RefreshResult(loadCache(), errors, false)
-        saveCache(result)
+        try {
+            saveCache(result)
+        } catch (e: Throwable) {
+            errors.add("No se pudo guardar la lista en el teléfono: ${e.message}")
+        }
         prefs.edit().putLong("last_update", System.currentTimeMillis()).apply()
         return RefreshResult(result, errors, true)
     }
 
-    private fun download(start: String): String {
+    /** Abre la conexión siguiendo redirecciones. */
+    private fun open(start: String): HttpURLConnection {
         var url = start
         repeat(6) {
             val conn = URL(url).openConnection() as HttpURLConnection
@@ -113,7 +128,7 @@ class Repository(ctx: Context) {
                 conn.disconnect()
                 throw IOException("error HTTP $code")
             }
-            return conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            return conn
         }
         throw IOException("demasiadas redirecciones")
     }
@@ -128,7 +143,12 @@ class Repository(ctx: Context) {
                 .put("g", it.group).put("ua", it.userAgent ?: "").put("r", it.referrer ?: "")
                 .put("c", it.category.name).put("s", it.source))
         }
-        cacheFile.writeText(arr.toString())
+        val tmp = File(cacheFile.parentFile, "channels.tmp")
+        tmp.writeText(arr.toString())
+        if (!tmp.renameTo(cacheFile)) {
+            cacheFile.delete()
+            tmp.renameTo(cacheFile)
+        }
     }
 
     fun loadCache(): List<Channel> {
@@ -148,7 +168,7 @@ class Repository(ctx: Context) {
                     source = o.optString("s")
                 )
             }
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             emptyList()
         }
     }

@@ -82,6 +82,8 @@ class MainActivity : AppCompatActivity() {
         updateStatus()
         if (all.isEmpty()) refresh()
 
+        CrashLog.showIfAny(this)
+
         val auto = getSharedPreferences("sportstimepr", MODE_PRIVATE).getBoolean("auto_update", true)
         if (auto && savedInstanceState == null) Updater.check(this, silent = true)
     }
@@ -122,22 +124,49 @@ class MainActivity : AppCompatActivity() {
 
     // ---------- Botón Actualizar ----------
 
+    private var refreshing = false
+    private var refreshAgain = false
+
     private fun refresh() {
+        // Si ya está actualizando, se repite al terminar (para incluir la lista nueva)
+        if (refreshing) {
+            refreshAgain = true
+            Toast.makeText(this, "Se actualizará de nuevo al terminar", Toast.LENGTH_SHORT).show()
+            return
+        }
+        refreshing = true
         progress.visibility = View.VISIBLE
         btnUpdate.isEnabled = false
         btnUpdate.text = "Actualizando…"
         io.execute {
-            val result = repo.refresh()
+            val result = try {
+                repo.refresh()
+            } catch (e: Throwable) {
+                Repository.RefreshResult(repo.loadCache(), listOf("Error: ${e.message ?: e.javaClass.simpleName}"), false)
+            }
             runOnUiThread {
+                refreshing = false
                 if (isFinishing || isDestroyed) return@runOnUiThread
-                progress.visibility = View.GONE
-                btnUpdate.isEnabled = true
-                btnUpdate.text = "⟳ Actualizar"
-                all = result.channels
-                buildChips()
-                applyFilter()
-                updateStatus()
-                showSummary(result)
+                try {
+                    all = result.channels
+                    buildChips()
+                    applyFilter()
+                    updateStatus()
+                    if (refreshAgain) {
+                        refreshAgain = false
+                        refresh()
+                        return@runOnUiThread
+                    }
+                    progress.visibility = View.GONE
+                    btnUpdate.isEnabled = true
+                    btnUpdate.text = "⟳ Actualizar"
+                    showSummary(result)
+                } catch (e: Throwable) {
+                    progress.visibility = View.GONE
+                    btnUpdate.isEnabled = true
+                    btnUpdate.text = "⟳ Actualizar"
+                    Toast.makeText(this, "Error al mostrar canales: ${e.message}", Toast.LENGTH_LONG).show()
+                }
             }
         }
     }
