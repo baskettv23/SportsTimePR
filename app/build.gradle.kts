@@ -11,8 +11,8 @@ android {
         applicationId = "com.baskettv23.sportstimepr"
         minSdk = 26
         targetSdk = 34
-        versionCode = 2
-        versionName = "1.1"
+        versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "2").toInt()
+        versionName = "1.2." + (System.getenv("GITHUB_RUN_NUMBER") ?: "0")
     }
 
     // Llave fija para que cada APK nueva se instale encima de la anterior

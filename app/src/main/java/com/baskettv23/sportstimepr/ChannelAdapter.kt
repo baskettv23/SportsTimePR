@@ -15,6 +15,7 @@ class ChannelAdapter(
 ) : RecyclerView.Adapter<ChannelAdapter.VH>() {
 
     private var items: List<Channel> = emptyList()
+    var surfaceColor: Int = 0xFF151B26.toInt()
 
     fun submit(list: List<Channel>) {
         items = list
@@ -36,6 +37,7 @@ class ChannelAdapter(
 
     override fun onBindViewHolder(h: VH, position: Int) {
         val c = items[position]
+        (h.itemView as? com.google.android.material.card.MaterialCardView)?.setCardBackgroundColor(surfaceColor)
         h.name.text = c.name
         val grp = if (c.group.isNotBlank()) " · ${c.group}" else ""
         h.sub.text = "${c.category.emoji} ${c.category.label}$grp"

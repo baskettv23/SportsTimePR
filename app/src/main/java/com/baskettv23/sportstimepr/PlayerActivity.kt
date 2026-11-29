@@ -38,6 +38,7 @@ class PlayerActivity : AppCompatActivity() {
         playerView = findViewById(R.id.playerView)
         title = findViewById(R.id.title)
         title.text = intent.getStringExtra("name") ?: ""
+        title.setTextColor(AppTheme.current(this).accent)
         playerView.setControllerVisibilityListener(
             PlayerView.ControllerVisibilityListener { visibility -> title.visibility = visibility }
         )

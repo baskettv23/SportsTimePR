@@ -20,7 +20,9 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.widget.doAfterTextChanged
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.button.MaterialButton
 import com.google.android.material.chip.Chip
+import com.google.android.material.button.MaterialButton
 import com.google.android.material.chip.ChipGroup
 import com.google.android.material.progressindicator.LinearProgressIndicator
 import java.text.SimpleDateFormat
@@ -67,6 +69,9 @@ class MainActivity : AppCompatActivity() {
 
         btnUpdate.setOnClickListener { refresh() }
         findViewById<View>(R.id.btnLists).setOnClickListener { showListsDialog() }
+        findViewById<View>(R.id.btnSettings).setOnClickListener {
+            startActivity(Intent(this, SettingsActivity::class.java))
+        }
         search.doAfterTextChanged { applyFilter() }
 
         all = repo.loadCache()
@@ -74,6 +79,36 @@ class MainActivity : AppCompatActivity() {
         applyFilter()
         updateStatus()
         if (all.isEmpty()) refresh()
+
+        val auto = getSharedPreferences("sportstimepr", MODE_PRIVATE).getBoolean("auto_update", true)
+        if (auto && savedInstanceState == null) Updater.check(this, silent = true)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        applyColors()
+    }
+
+    private fun applyColors() {
+        val t = AppTheme.current(this)
+        AppTheme.applyWindow(this, t)
+        findViewById<View>(R.id.root).setBackgroundColor(t.bg)
+        findViewById<View>(R.id.header).setBackgroundColor(t.header)
+        findViewById<TextView>(R.id.appTitle).setTextColor(t.accent)
+        findViewById<TextView>(R.id.btnSettings).setTextColor(t.accent)
+        (btnUpdate as MaterialButton).apply {
+            backgroundTintList = ColorStateList.valueOf(t.accent)
+            setTextColor(t.onAccent)
+        }
+        findViewById<MaterialButton>(R.id.btnLists).apply {
+            strokeColor = ColorStateList.valueOf(t.accent)
+            setTextColor(t.accent)
+        }
+        progress.setIndicatorColor(t.accent)
+        if (adapter.surfaceColor != t.surface) {
+            adapter.surfaceColor = t.surface
+            adapter.notifyDataSetChanged()
+        }
     }
 
     override fun onDestroy() {
