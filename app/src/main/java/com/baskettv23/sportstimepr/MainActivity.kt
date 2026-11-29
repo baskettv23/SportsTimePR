@@ -366,6 +366,7 @@ class MainActivity : AppCompatActivity() {
     // ---------- Acciones de canal ----------
 
     private fun play(c: Channel) {
+        PlayerQueue.set(adapter.currentItems())
         startActivity(
             Intent(this, PlayerActivity::class.java)
                 .putExtra("url", c.url)

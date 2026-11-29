@@ -24,6 +24,8 @@ class ChannelAdapter(
         notifyDataSetChanged()
     }
 
+    fun currentItems(): List<Channel> = items
+
     class VH(v: View) : RecyclerView.ViewHolder(v) {
         val logo: ImageView = v.findViewById(R.id.logo)
         val name: TextView = v.findViewById(R.id.name)

@@ -9,20 +9,99 @@
         android:id="@+id/playerView"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        app:show_buffering="always" />
+        app:show_buffering="always"
+        app:show_next_button="false"
+        app:show_previous_button="false"
+        app:show_fastforward_button="false"
+        app:show_rewind_button="false" />
 
-    <TextView
-        android:id="@+id/title"
-        android:layout_width="wrap_content"
+    <!-- Barra de arriba con las opciones -->
+    <LinearLayout
+        android:id="@+id/topBar"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_gravity="top|start"
-        android:layout_margin="16dp"
-        android:background="#99000000"
+        android:layout_gravity="top"
+        android:background="#AA000000"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
         android:paddingStart="12dp"
         android:paddingTop="6dp"
-        android:paddingEnd="12dp"
-        android:paddingBottom="6dp"
-        android:textColor="#FDB927"
-        android:textSize="16sp"
-        android:textStyle="bold" />
+        android:paddingEnd="6dp"
+        android:paddingBottom="6dp">
+
+        <TextView
+            android:id="@+id/btnBack"
+            style="@style/PlayerBtn"
+            android:text="←" />
+
+        <TextView
+            android:id="@+id/title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:paddingStart="6dp"
+            android:textColor="#FDB927"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/btnPrev"
+            style="@style/PlayerBtn"
+            android:contentDescription="Canal anterior"
+            android:text="⏮" />
+
+        <TextView
+            android:id="@+id/btnNext"
+            style="@style/PlayerBtn"
+            android:contentDescription="Canal siguiente"
+            android:text="⏭" />
+
+        <TextView
+            android:id="@+id/btnQuality"
+            style="@style/PlayerBtn"
+            android:contentDescription="Calidad"
+            android:text="HD" />
+
+        <TextView
+            android:id="@+id/btnAudio"
+            style="@style/PlayerBtn"
+            android:contentDescription="Audio"
+            android:text="🔊" />
+
+        <TextView
+            android:id="@+id/btnSubs"
+            style="@style/PlayerBtn"
+            android:contentDescription="Subtítulos"
+            android:text="CC" />
+
+        <TextView
+            android:id="@+id/btnResize"
+            style="@style/PlayerBtn"
+            android:contentDescription="Tamaño"
+            android:text="⛶" />
+
+        <TextView
+            android:id="@+id/btnPip"
+            style="@style/PlayerBtn"
+            android:contentDescription="Ventana flotante"
+            android:text="⧉" />
+    </LinearLayout>
+
+    <!-- Indicador de brillo / volumen / mensajes -->
+    <TextView
+        android:id="@+id/indicator"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:background="@drawable/bg_indicator"
+        android:paddingStart="20dp"
+        android:paddingTop="12dp"
+        android:paddingEnd="20dp"
+        android:paddingBottom="12dp"
+        android:textColor="#FFFFFF"
+        android:textSize="20sp"
+        android:textStyle="bold"
+        android:visibility="gone" />
 </FrameLayout>

@@ -41,6 +41,7 @@ object ChannelFinder {
             .setTitle("📺 $title")
             .setItems(opts.map { "${it.name}  ·  ${it.source}" }.toTypedArray()) { _, i ->
                 val c = opts[i]
+                PlayerQueue.set(opts)
                 a.startActivity(
                     Intent(a, PlayerActivity::class.java)
                         .putExtra("url", c.url)
