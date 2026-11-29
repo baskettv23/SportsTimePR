@@ -3,11 +3,13 @@ package com.baskettv23.sportstimepr
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.text.InputType
 import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
+import android.view.inputmethod.InputMethodManager
 import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
@@ -18,9 +20,8 @@ import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.widget.doAfterTextChanged
-import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.google.android.material.button.MaterialButton
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
 import com.google.android.material.progressindicator.LinearProgressIndicator
@@ -33,15 +34,21 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var repo: Repository
     private lateinit var adapter: ChannelAdapter
+    private lateinit var catAdapter: CategoryAdapter
     private lateinit var chipGroup: ChipGroup
+    private lateinit var chipsScroll: View
     private lateinit var progress: LinearProgressIndicator
     private lateinit var status: TextView
+    private lateinit var title: TextView
     private lateinit var empty: TextView
     private lateinit var search: EditText
-    private lateinit var btnUpdate: Button
+    private lateinit var btnUpdate: TextView
+    private lateinit var recycler: RecyclerView
+    private lateinit var catRecycler: RecyclerView
 
     private var all: List<Channel> = emptyList()
     private var selected: Sport = Sport.TODOS
+    private var tab = TAB_CATS
     private val io = Executors.newSingleThreadExecutor()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -50,36 +57,55 @@ class MainActivity : AppCompatActivity() {
         repo = Repository(this)
 
         chipGroup = findViewById(R.id.chipGroup)
+        chipsScroll = findViewById(R.id.chipsScroll)
         progress = findViewById(R.id.progress)
         status = findViewById(R.id.status)
+        title = findViewById(R.id.appTitle)
         empty = findViewById(R.id.empty)
         search = findViewById(R.id.search)
         btnUpdate = findViewById(R.id.btnUpdate)
+        recycler = findViewById(R.id.recycler)
+        catRecycler = findViewById(R.id.catRecycler)
 
         adapter = ChannelAdapter(
             onClick = { play(it) },
             onLongClick = { toggleFav(it) },
             isFav = { repo.isFavorite(it.url) }
         )
-        findViewById<RecyclerView>(R.id.recycler).apply {
-            layoutManager = LinearLayoutManager(this@MainActivity)
-            adapter = this@MainActivity.adapter
+        recycler.layoutManager = GridLayoutManager(this, columns())
+        recycler.adapter = adapter
+
+        catAdapter = CategoryAdapter { s ->
+            selected = s
+            showTab(TAB_CHANNELS)
         }
+        catRecycler.layoutManager = GridLayoutManager(this, columns())
+        catRecycler.adapter = catAdapter
 
         btnUpdate.setOnClickListener { refresh() }
         findViewById<View>(R.id.btnLists).setOnClickListener { showListsDialog() }
-        findViewById<View>(R.id.btnGames).setOnClickListener {
+        findViewById<View>(R.id.btnFavs).setOnClickListener {
+            selected = Sport.FAVORITOS
+            showTab(TAB_CHANNELS)
+        }
+        findViewById<View>(R.id.btnSearch).setOnClickListener { toggleSearch() }
+        search.doAfterTextChanged { if (search.visibility == View.VISIBLE) applyFilter() }
+
+        findViewById<View>(R.id.navCats).setOnClickListener { showTab(TAB_CATS) }
+        findViewById<View>(R.id.navChannels).setOnClickListener {
+            if (tab != TAB_CHANNELS) selected = Sport.TODOS
+            showTab(TAB_CHANNELS)
+        }
+        findViewById<View>(R.id.navLive).setOnClickListener {
             startActivity(Intent(this, GamesActivity::class.java))
         }
-        findViewById<View>(R.id.btnSettings).setOnClickListener {
+        findViewById<View>(R.id.navSettings).setOnClickListener {
             startActivity(Intent(this, SettingsActivity::class.java))
         }
-        search.doAfterTextChanged { applyFilter() }
 
         all = repo.loadCache()
-        buildChips()
-        applyFilter()
         updateStatus()
+        showTab(TAB_CATS)
         if (all.isEmpty()) refresh()
 
         CrashLog.showIfAny(this)
@@ -88,9 +114,75 @@ class MainActivity : AppCompatActivity() {
         if (auto && savedInstanceState == null) Updater.check(this, silent = true)
     }
 
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        when {
+            search.visibility == View.VISIBLE -> toggleSearch()
+            tab == TAB_CHANNELS -> showTab(TAB_CATS)
+            else -> @Suppress("DEPRECATION") super.onBackPressed()
+        }
+    }
+
+    /** 2 columnas en el cel, más en tablet o TV. */
+    private fun columns(): Int {
+        val wDp = resources.displayMetrics.widthPixels / resources.displayMetrics.density
+        return (wDp / 180).toInt().coerceIn(2, 5)
+    }
+
     override fun onResume() {
         super.onResume()
         applyColors()
+    }
+
+    // ---------- Pestañas ----------
+
+    private fun showTab(t: Int) {
+        tab = t
+        val cats = t == TAB_CATS
+        catRecycler.visibility = if (cats) View.VISIBLE else View.GONE
+        recycler.visibility = if (cats) View.GONE else View.VISIBLE
+        chipsScroll.visibility = if (cats) View.GONE else View.VISIBLE
+        if (cats && search.visibility == View.VISIBLE) toggleSearch()
+        if (cats) buildCategories() else buildChips()
+        applyFilter()
+        updateTitle()
+        styleNav()
+    }
+
+    private fun updateTitle() {
+        title.text = if (tab == TAB_CATS) "SportsTimePR" else "${selected.emoji} ${selected.label}"
+    }
+
+    private fun styleNav() {
+        val t = AppTheme.current(this)
+        val items = mapOf(R.id.navCats to TAB_CATS, R.id.navChannels to TAB_CHANNELS)
+        listOf(R.id.navCats, R.id.navChannels, R.id.navLive, R.id.navSettings).forEach { id ->
+            val v = findViewById<TextView>(id)
+            val on = items[id] == tab
+            v.setTextColor(if (on) t.onAccent else 0xFF9CA3AF.toInt())
+            v.background = if (on) GradientDrawable().apply {
+                setColor(t.accent)
+                cornerRadius = dp(18).toFloat()
+            } else null
+        }
+    }
+
+    private fun toggleSearch() {
+        val imm = getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager
+        if (search.visibility == View.VISIBLE) {
+            search.setText("")
+            search.visibility = View.GONE
+            imm.hideSoftInputFromWindow(search.windowToken, 0)
+            applyFilter()
+        } else {
+            if (tab != TAB_CHANNELS) {
+                selected = Sport.TODOS
+                showTab(TAB_CHANNELS)
+            }
+            search.visibility = View.VISIBLE
+            search.requestFocus()
+            imm.showSoftInput(search, InputMethodManager.SHOW_IMPLICIT)
+        }
     }
 
     private fun applyColors() {
@@ -98,23 +190,19 @@ class MainActivity : AppCompatActivity() {
         AppTheme.applyWindow(this, t)
         findViewById<View>(R.id.root).setBackgroundColor(t.bg)
         findViewById<View>(R.id.header).setBackgroundColor(t.header)
-        findViewById<TextView>(R.id.appTitle).setTextColor(t.headerText)
-        findViewById<TextView>(R.id.btnSettings).setTextColor(t.headerText)
-        (btnUpdate as MaterialButton).apply {
-            backgroundTintList = ColorStateList.valueOf(t.accent)
-            setTextColor(t.onAccent)
-        }
-        listOf(R.id.btnLists, R.id.btnGames).forEach { id ->
-            findViewById<MaterialButton>(id).apply {
-                strokeColor = ColorStateList.valueOf(t.headerText)
-                setTextColor(t.headerText)
-            }
+        findViewById<View>(R.id.bottomBar).setBackgroundColor(t.surface)
+        title.setTextColor(t.headerText)
+        listOf(R.id.btnLists, R.id.btnFavs, R.id.btnUpdate, R.id.btnSearch).forEach {
+            findViewById<TextView>(it).setTextColor(t.headerText)
         }
         progress.setIndicatorColor(t.accent)
         if (adapter.surfaceColor != t.surface) {
             adapter.surfaceColor = t.surface
+            catAdapter.surfaceColor = t.surface
             adapter.notifyDataSetChanged()
+            catAdapter.notifyDataSetChanged()
         }
+        styleNav()
     }
 
     override fun onDestroy() {
@@ -137,7 +225,7 @@ class MainActivity : AppCompatActivity() {
         refreshing = true
         progress.visibility = View.VISIBLE
         btnUpdate.isEnabled = false
-        btnUpdate.text = "Actualizando…"
+        btnUpdate.alpha = 0.4f
         io.execute {
             val result = try {
                 repo.refresh()
@@ -149,8 +237,7 @@ class MainActivity : AppCompatActivity() {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 try {
                     all = result.channels
-                    buildChips()
-                    applyFilter()
+                    showTab(tab)
                     updateStatus()
                     if (refreshAgain) {
                         refreshAgain = false
@@ -159,12 +246,12 @@ class MainActivity : AppCompatActivity() {
                     }
                     progress.visibility = View.GONE
                     btnUpdate.isEnabled = true
-                    btnUpdate.text = "⟳ Actualizar"
+                    btnUpdate.alpha = 1f
                     showSummary(result)
                 } catch (e: Throwable) {
                     progress.visibility = View.GONE
                     btnUpdate.isEnabled = true
-                    btnUpdate.text = "⟳ Actualizar"
+                    btnUpdate.alpha = 1f
                     Toast.makeText(this, "Error al mostrar canales: ${e.message}", Toast.LENGTH_LONG).show()
                 }
             }
@@ -198,6 +285,19 @@ class MainActivity : AppCompatActivity() {
 
     // ---------- Categorías ----------
 
+    private fun buildCategories() {
+        val counts = all.groupingBy { it.category }.eachCount()
+        val favCount = all.count { repo.isFavorite(it.url) }
+        val items = ArrayList<Pair<Sport, Int>>()
+        items.add(Sport.TODOS to all.size)
+        if (favCount > 0) items.add(Sport.FAVORITOS to favCount)
+        Sport.values().filter { it != Sport.TODOS && it != Sport.FAVORITOS }.forEach { s ->
+            val n = counts[s] ?: 0
+            if (n > 0) items.add(s to n)
+        }
+        catAdapter.submit(items)
+    }
+
     private fun buildChips() {
         chipGroup.removeAllViews()
         val counts = all.groupingBy { it.category }.eachCount()
@@ -225,6 +325,7 @@ class MainActivity : AppCompatActivity() {
                 setOnClickListener {
                     selected = s
                     applyFilter()
+                    updateTitle()
                 }
             }
             chipGroup.addView(chip)
@@ -243,9 +344,10 @@ class MainActivity : AppCompatActivity() {
             list = list.filter { it.name.lowercase().contains(q) || it.group.lowercase().contains(q) }
         }
         adapter.submit(list)
-        empty.visibility = if (list.isEmpty()) View.VISIBLE else View.GONE
+        val nothing = if (tab == TAB_CATS) all.isEmpty() else list.isEmpty()
+        empty.visibility = if (nothing) View.VISIBLE else View.GONE
         empty.text = if (all.isEmpty())
-            "No hay canales todavía.\n\nToca «Listas» para añadir tus listas M3U y luego «⟳ Actualizar»."
+            "No hay canales todavía.\n\nToca ☰ arriba para añadir tus listas M3U y luego ⟳ para actualizar."
         else "No hay canales aquí."
     }
 
@@ -277,8 +379,7 @@ class MainActivity : AppCompatActivity() {
             if (added) "★ ${c.name} añadido a Favoritos" else "${c.name} quitado de Favoritos",
             Toast.LENGTH_SHORT
         ).show()
-        buildChips()
-        applyFilter()
+        showTab(tab)
     }
 
     // ---------- Diálogo de listas M3U ----------
@@ -387,5 +488,10 @@ class MainActivity : AppCompatActivity() {
             .setPositiveButton("Guardar y actualizar") { _, _ -> refresh() }
             .setNegativeButton("Cerrar", null)
             .show()
+    }
+
+    companion object {
+        private const val TAB_CATS = 0
+        private const val TAB_CHANNELS = 1
     }
 }

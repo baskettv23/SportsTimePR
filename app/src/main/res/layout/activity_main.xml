@@ -8,113 +8,70 @@
     android:fitsSystemWindows="true"
     android:orientation="vertical">
 
-    <!-- Encabezado -->
+    <!-- Barra de arriba -->
     <LinearLayout
         android:id="@+id/header"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@color/purple"
-        android:orientation="vertical"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
         android:paddingStart="16dp"
-        android:paddingTop="12dp"
-        android:paddingEnd="12dp"
-        android:paddingBottom="12dp">
+        android:paddingTop="10dp"
+        android:paddingEnd="6dp"
+        android:paddingBottom="10dp">
 
         <LinearLayout
-            android:layout_width="match_parent"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
-
-                <TextView
-                    android:id="@+id/appTitle"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:maxLines="1"
-                    android:text="🏆 SportsTimePR"
-                    android:textColor="@color/gold"
-                    android:textSize="22sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/status"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:ellipsize="end"
-                    android:maxLines="1"
-                    android:text="Sin actualizar"
-                    android:textColor="#E5E7EB"
-                    android:textSize="12sp" />
-            </LinearLayout>
+            android:layout_weight="1"
+            android:orientation="vertical">
 
             <TextView
-                android:id="@+id/btnSettings"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="Ajustes"
-                android:gravity="center"
-                android:text="⚙"
-                android:textColor="@color/gold"
-                android:textSize="26sp" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:orientation="horizontal">
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnLists"
-                style="@style/Widget.Material3.Button.OutlinedButton"
-                android:layout_width="0dp"
+                android:id="@+id/appTitle"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="6dp"
-                android:layout_weight="1"
+                android:ellipsize="end"
                 android:maxLines="1"
-                android:paddingStart="4dp"
-                android:paddingEnd="4dp"
-                android:text="📋 Listas"
-                android:textSize="13sp"
+                android:text="SportsTimePR"
                 android:textColor="@color/gold"
-                app:strokeColor="@color/gold" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnGames"
-                style="@style/Widget.Material3.Button.OutlinedButton"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="6dp"
-                android:layout_weight="1"
-                android:maxLines="1"
-                android:paddingStart="4dp"
-                android:paddingEnd="4dp"
-                android:text="🗓 Juegos"
-                android:textColor="@color/gold"
-                android:textSize="13sp"
-                app:strokeColor="@color/gold" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnUpdate"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:paddingStart="4dp"
-                android:paddingEnd="4dp"
-                android:textSize="13sp"
-                android:backgroundTint="@color/gold"
-                android:maxLines="1"
-                android:text="⟳ Actualizar"
-                android:textColor="#000000"
+                android:textSize="24sp"
                 android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/status"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="Sin actualizar"
+                android:textColor="#D1D5DB"
+                android:textSize="11sp" />
         </LinearLayout>
+
+        <TextView
+            android:id="@+id/btnLists"
+            style="@style/HeaderIcon"
+            android:contentDescription="Listas"
+            android:text="☰" />
+
+        <TextView
+            android:id="@+id/btnFavs"
+            style="@style/HeaderIcon"
+            android:contentDescription="Favoritos"
+            android:text="★" />
+
+        <TextView
+            android:id="@+id/btnUpdate"
+            style="@style/HeaderIcon"
+            android:contentDescription="Actualizar"
+            android:text="⟳" />
+
+        <TextView
+            android:id="@+id/btnSearch"
+            style="@style/HeaderIcon"
+            android:contentDescription="Buscar"
+            android:text="⌕" />
     </LinearLayout>
 
     <com.google.android.material.progressindicator.LinearProgressIndicator
@@ -133,16 +90,18 @@
         android:layout_marginTop="10dp"
         android:layout_marginEnd="12dp"
         android:background="@drawable/bg_search"
-        android:hint="🔍 Buscar canal o equipo…"
+        android:hint="Buscar canal o equipo…"
         android:imeOptions="actionSearch"
         android:inputType="text"
         android:paddingStart="14dp"
         android:paddingEnd="14dp"
         android:textColor="@color/text"
         android:textColorHint="@color/muted"
-        android:textSize="15sp" />
+        android:textSize="15sp"
+        android:visibility="gone" />
 
     <HorizontalScrollView
+        android:id="@+id/chipsScroll"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:scrollbars="none">
@@ -154,7 +113,7 @@
             android:paddingStart="12dp"
             android:paddingTop="6dp"
             android:paddingEnd="12dp"
-            android:paddingBottom="4dp"
+            android:paddingBottom="2dp"
             app:selectionRequired="true"
             app:singleLine="true"
             app:singleSelection="true" />
@@ -170,7 +129,14 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:clipToPadding="false"
-            android:paddingBottom="12dp" />
+            android:padding="6dp" />
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/catRecycler"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:padding="6dp" />
 
         <TextView
             android:id="@+id/empty"
@@ -183,4 +149,35 @@
             android:textSize="15sp"
             android:visibility="gone" />
     </FrameLayout>
+
+    <!-- Barra de abajo -->
+    <LinearLayout
+        android:id="@+id/bottomBar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/surface"
+        android:orientation="horizontal"
+        android:paddingTop="6dp"
+        android:paddingBottom="6dp">
+
+        <TextView
+            android:id="@+id/navCats"
+            style="@style/NavItem"
+            android:text="🗂\nCategorías" />
+
+        <TextView
+            android:id="@+id/navChannels"
+            style="@style/NavItem"
+            android:text="📺\nCanales" />
+
+        <TextView
+            android:id="@+id/navLive"
+            style="@style/NavItem"
+            android:text="🔴\nEn vivo" />
+
+        <TextView
+            android:id="@+id/navSettings"
+            style="@style/NavItem"
+            android:text="⚙\nAjustes" />
+    </LinearLayout>
 </LinearLayout>
