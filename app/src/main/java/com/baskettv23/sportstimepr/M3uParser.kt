@@ -72,7 +72,8 @@ object M3uParser {
                     val lower = url.lowercase()
                     if (lower.startsWith("http") || lower.startsWith("rtsp") || lower.startsWith("rtmp")) {
                         val n = name?.takeIf { it.isNotBlank() } ?: url.substringAfterLast('/')
-                        val cat = SportClassifier.classify(group, n, tvgId)
+                        val vod = SportClassifier.isVod(group, n, url)
+                        val cat = if (vod) null else SportClassifier.classify(group, n, tvgId)
                         if (cat != null || !onlySports) {
                             out.add(Channel(n, url, logo, group, ua, ref, cat ?: Sport.OTROS, source))
                         }

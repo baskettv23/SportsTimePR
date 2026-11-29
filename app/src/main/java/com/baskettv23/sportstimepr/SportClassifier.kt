@@ -61,6 +61,24 @@ object SportClassifier {
         return null
     }
 
+    private val episode = Regex(
+        "(?<![a-z0-9])(s\\d{1,2}\\s?e\\d{1,3}|s0\\d|\\d{1,2}x\\d{2}|temporada|capitulo|episodio|episode|season|ep\\s?\\d{1,3})(?![a-z0-9])"
+    )
+    private val vodGroup = Regex(
+        "(?<![a-z0-9])(series?|peliculas?|movies?|films?|vod|novelas?|cine|estrenos|docuseries)(?![a-z0-9])"
+    )
+
+    /** true si parece un episodio de serie o una película (no un canal en vivo). */
+    fun isVod(group: String, name: String, url: String): Boolean {
+        val n = norm(name)
+        val g = norm(group)
+        val u = url.lowercase().substringBefore('?')
+        return episode.containsMatchIn(n) ||
+            vodGroup.containsMatchIn(g) ||
+            u.contains("/series/") || u.contains("/movie/") || u.contains("/movies/") ||
+            u.endsWith(".mkv") || u.endsWith(".avi")
+    }
+
     fun classify(group: String, name: String, tvgId: String): Sport? {
         val g = norm(group)
         val n = norm(name)

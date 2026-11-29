@@ -17,6 +17,7 @@ import android.view.WindowManager
 import android.widget.TextView
 import android.widget.Toast
 import androidx.annotation.OptIn
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -31,6 +32,7 @@ import androidx.media3.common.VideoSize
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.datasource.HttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.AspectRatioFrameLayout
@@ -154,11 +156,13 @@ class PlayerActivity : AppCompatActivity() {
                     playerView.post { start(ch, MimeTypes.APPLICATION_M3U8) }
                     return
                 }
-                Toast.makeText(
-                    this@PlayerActivity,
-                    "No se pudo reproducir este canal (${error.errorCodeName})",
-                    Toast.LENGTH_LONG
-                ).show()
+                // Un directo que se quedó atrás: se vuelve al momento actual
+                if (error.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW) {
+                    player?.seekToDefaultPosition()
+                    player?.prepare()
+                    return
+                }
+                showError(error)
             }
 
             override fun onVideoSizeChanged(videoSize: VideoSize) {
@@ -180,6 +184,67 @@ class PlayerActivity : AppCompatActivity() {
         p.prepare()
         p.playWhenReady = true
         player = p
+    }
+
+    /** Explica el error en español, con el código del servidor si lo hay. */
+    private fun explain(error: PlaybackException): Pair<String, String> {
+        var cause: Throwable? = error.cause
+        var http: Int? = null
+        while (cause != null) {
+            if (cause is HttpDataSource.InvalidResponseCodeException) { http = cause.responseCode; break }
+            cause = cause.cause
+        }
+        if (http != null) return when (http) {
+            404, 410 -> "El enlace ya no existe ($http)" to
+                "Quien mantiene la lista lo borró o lo cambió. Actualiza tus listas (⟳) por si ya tiene uno nuevo."
+            401, 403 -> "El servidor bloqueó el canal ($http)" to
+                "Puede estar limitado a otro país o necesitar un permiso que la lista no trae."
+            429 -> "Demasiadas conexiones ($http)" to
+                "El servidor está recibiendo muchas personas. Espera un poco e intenta de nuevo."
+            in 500..599 -> "El servidor está caído o lleno ($http)" to
+                "Es un problema del servidor del canal. Intenta más tarde."
+            else -> "El servidor respondió con error $http" to
+                "El canal no está disponible ahora mismo."
+        }
+        return when (error.errorCode) {
+            PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED ->
+                "No se pudo conectar" to "Revisa tu internet. Si tu internet está bien, el servidor del canal no existe o está apagado."
+            PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT ->
+                "El servidor tardó demasiado" to "El canal no respondió a tiempo. Intenta de nuevo."
+            PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND ->
+                "El enlace ya no existe" to "Actualiza tus listas (⟳) por si ya tiene uno nuevo."
+            PlaybackException.ERROR_CODE_IO_CLEARTEXT_NOT_PERMITTED ->
+                "Conexión no permitida" to "El teléfono bloqueó la conexión a este canal."
+            PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED,
+            PlaybackException.ERROR_CODE_PARSING_MANIFEST_MALFORMED,
+            PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED,
+            PlaybackException.ERROR_CODE_PARSING_MANIFEST_UNSUPPORTED ->
+                "Formato no compatible" to "El enlace no es un video en vivo válido o usa un formato que no se puede abrir."
+            PlaybackException.ERROR_CODE_DRM_UNSPECIFIED,
+            PlaybackException.ERROR_CODE_DRM_SCHEME_UNSUPPORTED,
+            PlaybackException.ERROR_CODE_DRM_PROVISIONING_FAILED,
+            PlaybackException.ERROR_CODE_DRM_LICENSE_ACQUISITION_FAILED ->
+                "Canal protegido" to "Este canal tiene protección anticopia (DRM) y no se puede ver fuera de su app oficial."
+            PlaybackException.ERROR_CODE_DECODER_INIT_FAILED,
+            PlaybackException.ERROR_CODE_DECODER_QUERY_FAILED,
+            PlaybackException.ERROR_CODE_DECODING_FAILED,
+            PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED,
+            PlaybackException.ERROR_CODE_DECODING_FORMAT_EXCEEDS_CAPABILITIES ->
+                "Tu teléfono no puede reproducirlo" to "El video usa un formato o calidad que tu teléfono no soporta."
+            else -> "No se pudo reproducir" to "Error: ${error.errorCodeName}"
+        }
+    }
+
+    private fun showError(error: PlaybackException) {
+        if (isFinishing || isDestroyed) return
+        val (head, detail) = explain(error)
+        val b = AlertDialog.Builder(this)
+            .setTitle("⚠️ $head")
+            .setMessage(detail)
+            .setPositiveButton("Reintentar") { _, _ -> current?.let { play(it) } }
+            .setNegativeButton("Salir") { _, _ -> finish() }
+        if (queue.size > 1) b.setNeutralButton("Siguiente canal") { _, _ -> changeChannel(+1) }
+        b.show()
     }
 
     private fun changeChannel(step: Int) {
