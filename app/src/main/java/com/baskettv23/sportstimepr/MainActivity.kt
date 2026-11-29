@@ -93,15 +93,15 @@ class MainActivity : AppCompatActivity() {
         AppTheme.applyWindow(this, t)
         findViewById<View>(R.id.root).setBackgroundColor(t.bg)
         findViewById<View>(R.id.header).setBackgroundColor(t.header)
-        findViewById<TextView>(R.id.appTitle).setTextColor(t.accent)
-        findViewById<TextView>(R.id.btnSettings).setTextColor(t.accent)
+        findViewById<TextView>(R.id.appTitle).setTextColor(t.headerText)
+        findViewById<TextView>(R.id.btnSettings).setTextColor(t.headerText)
         (btnUpdate as MaterialButton).apply {
             backgroundTintList = ColorStateList.valueOf(t.accent)
             setTextColor(t.onAccent)
         }
         findViewById<MaterialButton>(R.id.btnLists).apply {
-            strokeColor = ColorStateList.valueOf(t.accent)
-            setTextColor(t.accent)
+            strokeColor = ColorStateList.valueOf(t.headerText)
+            setTextColor(t.headerText)
         }
         progress.setIndicatorColor(t.accent)
         if (adapter.surfaceColor != t.surface) {

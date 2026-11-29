@@ -46,7 +46,7 @@ class SettingsActivity : AppCompatActivity() {
             addView(TextView(this@SettingsActivity).apply {
                 text = "←"
                 textSize = 24f
-                setTextColor(t.accent)
+                setTextColor(t.headerText)
                 setPadding(dp(10), 0, dp(14), 0)
                 setOnClickListener { finish() }
             })
@@ -54,7 +54,7 @@ class SettingsActivity : AppCompatActivity() {
                 text = "⚙ Ajustes"
                 textSize = 22f
                 setTypeface(typeface, Typeface.BOLD)
-                setTextColor(t.accent)
+                setTextColor(t.headerText)
             })
         })
 

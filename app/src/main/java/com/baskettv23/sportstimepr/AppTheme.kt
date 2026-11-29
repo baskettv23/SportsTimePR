@@ -10,7 +10,8 @@ data class ThemeColors(
     val accent: Int,
     val onAccent: Int,
     val bg: Int,
-    val surface: Int
+    val surface: Int,
+    val headerText: Int = accent
 )
 
 object AppTheme {
@@ -19,7 +20,7 @@ object AppTheme {
 
     val PRESETS = listOf(
         ThemeColors("lakers", "Lakers (morado y oro)", c(0xFF552583), c(0xFFFDB927), c(0xFF000000), c(0xFF0B0F17), c(0xFF151B26)),
-        ThemeColors("pr", "Puerto Rico 🇵🇷 (azul y rojo)", c(0xFF0050F0), c(0xFFED0000), c(0xFFFFFFFF), c(0xFF0A0F1C), c(0xFF141B2E)),
+        ThemeColors("pr", "Puerto Rico 🇵🇷 (azul y rojo)", c(0xFF0050F0), c(0xFFED0000), c(0xFFFFFFFF), c(0xFF0A0F1C), c(0xFF141B2E), c(0xFFFFFFFF)),
         ThemeColors("celtics", "Celtics (verde)", c(0xFF007A33), c(0xFFBA9653), c(0xFF000000), c(0xFF08130D), c(0xFF13201A)),
         ThemeColors("bulls", "Bulls (rojo y negro)", c(0xFFCE1141), c(0xFFFFFFFF), c(0xFF000000), c(0xFF0F0A0B), c(0xFF1C1416)),
         ThemeColors("heat", "Heat (vino y naranja)", c(0xFF98002E), c(0xFFF9A01B), c(0xFF000000), c(0xFF0E0A0B), c(0xFF1D1416)),
