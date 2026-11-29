@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Bandera de Puerto Rico -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="30dp"
+    android:height="20dp"
+    android:viewportWidth="30"
+    android:viewportHeight="20">
+    <path android:fillColor="#FFFFFF" android:pathData="M0,0h30v20h-30z" />
+    <path android:fillColor="#ED0000" android:pathData="M0,0h30v4h-30zM0,8h30v4h-30zM0,16h30v4h-30z" />
+    <path android:fillColor="#0050F0" android:pathData="M0,0L17.32,10L0,20Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M5.80,6.80L6.53,8.99L8.84,9.01L6.99,10.39L7.68,12.59L5.80,11.25L3.92,12.59L4.61,10.39L2.76,9.01L5.07,8.99Z" />
+</vector>

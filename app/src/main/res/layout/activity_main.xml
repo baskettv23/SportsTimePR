@@ -27,16 +27,30 @@
             android:layout_weight="1"
             android:orientation="vertical">
 
-            <TextView
-                android:id="@+id/appTitle"
+            <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:text="SportsTimePR"
-                android:textColor="@color/gold"
-                android:textSize="24sp"
-                android:textStyle="bold" />
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:layout_width="33dp"
+                    android:layout_height="22dp"
+                    android:layout_marginEnd="8dp"
+                    android:contentDescription="Bandera de Puerto Rico"
+                    android:src="@drawable/ic_flag_pr" />
+
+                <TextView
+                    android:id="@+id/appTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="SportsTimePR"
+                    android:textColor="@color/gold"
+                    android:textSize="23sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
 
             <TextView
                 android:id="@+id/status"
@@ -169,6 +183,11 @@
             android:id="@+id/navChannels"
             style="@style/NavItem"
             android:text="📺\nCanales" />
+
+        <TextView
+            android:id="@+id/navScores"
+            style="@style/NavItem"
+            android:text="📊\nScores" />
 
         <TextView
             android:id="@+id/navLive"

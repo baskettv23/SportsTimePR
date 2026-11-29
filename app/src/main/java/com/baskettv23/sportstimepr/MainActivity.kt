@@ -96,6 +96,9 @@ class MainActivity : AppCompatActivity() {
             if (tab != TAB_CHANNELS) selected = Sport.TODOS
             showTab(TAB_CHANNELS)
         }
+        findViewById<View>(R.id.navScores).setOnClickListener {
+            startActivity(Intent(this, GamesActivity::class.java).putExtra("scores", true))
+        }
         findViewById<View>(R.id.navLive).setOnClickListener {
             startActivity(Intent(this, GamesActivity::class.java))
         }
@@ -156,7 +159,7 @@ class MainActivity : AppCompatActivity() {
     private fun styleNav() {
         val t = AppTheme.current(this)
         val items = mapOf(R.id.navCats to TAB_CATS, R.id.navChannels to TAB_CHANNELS)
-        listOf(R.id.navCats, R.id.navChannels, R.id.navLive, R.id.navSettings).forEach { id ->
+        listOf(R.id.navCats, R.id.navChannels, R.id.navScores, R.id.navLive, R.id.navSettings).forEach { id ->
             val v = findViewById<TextView>(id)
             val on = items[id] == tab
             v.setTextColor(if (on) t.onAccent else 0xFF9CA3AF.toInt())

@@ -35,12 +35,19 @@ class GamesActivity : AppCompatActivity() {
     data class Game(val home: Team, val away: Team, val status: String, val state: String, val time: String, val tv: List<String>)
 
     private enum class League(val label: String, val path: String) {
+        TODOS("⭐ Todos", ""),
         NBA("🏀 NBA", "basketball/nba"),
-        WNBA("🏀 WNBA", "basketball/wnba"),
-        NCAAB("🎓 NCAA Básquet", "basketball/mens-college-basketball"),
-        MLB("⚾ MLB", "baseball/mlb"),
         NFL("🏈 NFL", "football/nfl"),
-        NHL("🏒 NHL", "hockey/nhl")
+        MLB("⚾ MLB", "baseball/mlb"),
+        NHL("🏒 NHL", "hockey/nhl"),
+        NCAAB("🎓 NCAA Básquet", "basketball/mens-college-basketball"),
+        NCAAF("🎓 NCAA Football", "football/college-football"),
+        WNBA("🏀 WNBA", "basketball/wnba"),
+        MLS("⚽ MLS", "soccer/usa.1"),
+        LIGAMX("⚽ Liga MX", "soccer/mex.1"),
+        EPL("⚽ Premier League", "soccer/eng.1"),
+        LALIGA("⚽ LaLiga", "soccer/esp.1"),
+        CHAMPIONS("⚽ Champions", "soccer/uefa.champions")
     }
 
     private lateinit var t: ThemeColors
@@ -48,6 +55,15 @@ class GamesActivity : AppCompatActivity() {
     private lateinit var loading: ProgressBar
     private lateinit var dayLabel: TextView
     private val io = Executors.newSingleThreadExecutor()
+    private val pool = Executors.newFixedThreadPool(4)
+    private val handler = android.os.Handler(android.os.Looper.getMainLooper())
+    private var reqId = 0
+    private val autoRefresh = object : Runnable {
+        override fun run() {
+            if (dayOffset == 0) load(quiet = true)
+            handler.postDelayed(this, 30_000)
+        }
+    }
     private var league = League.NBA
     private var dayOffset = 0
     private var channels: List<Channel> = emptyList()
@@ -59,6 +75,8 @@ class GamesActivity : AppCompatActivity() {
         t = AppTheme.current(this)
         AppTheme.applyWindow(this, t)
         channels = Repository(this).loadCache()
+        val scoresMode = intent.getBooleanExtra("scores", false)
+        if (scoresMode) league = League.TODOS
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -78,7 +96,7 @@ class GamesActivity : AppCompatActivity() {
                 setOnClickListener { finish() }
             })
             addView(TextView(this@GamesActivity).apply {
-                text = "🗓 Juegos"; textSize = 22f
+                text = if (scoresMode) "📊 Scores" else "🔴 En vivo"; textSize = 22f
                 setTypeface(typeface, Typeface.BOLD); setTextColor(t.headerText)
             })
         })
@@ -143,9 +161,20 @@ class GamesActivity : AppCompatActivity() {
         load()
     }
 
+    override fun onResume() {
+        super.onResume()
+        handler.postDelayed(autoRefresh, 30_000)
+    }
+
+    override fun onPause() {
+        super.onPause()
+        handler.removeCallbacks(autoRefresh)
+    }
+
     override fun onDestroy() {
         super.onDestroy()
         io.shutdownNow()
+        pool.shutdownNow()
     }
 
     private fun arrow(s: String, onClick: () -> Unit) = TextView(this).apply {
@@ -156,7 +185,8 @@ class GamesActivity : AppCompatActivity() {
 
     // ---------- Datos ----------
 
-    private fun load() {
+    /** quiet = true: se refresca el marcador sin borrar la pantalla (cada 30 segundos). */
+    private fun load(quiet: Boolean = false) {
         val cal = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, dayOffset) }
         val es = Locale("es")
         val name = when (dayOffset) {
@@ -166,21 +196,74 @@ class GamesActivity : AppCompatActivity() {
         dayLabel.text = "$name · ${SimpleDateFormat("d MMM", es).format(cal.time)}"
         val ymd = SimpleDateFormat("yyyyMMdd", Locale.US).format(cal.time)
         val lg = league
+        val token = ++reqId
 
-        list.removeAllViews()
-        loading.visibility = View.VISIBLE
+        if (!quiet) {
+            list.removeAllViews()
+            loading.visibility = View.VISIBLE
+        }
         io.execute {
-            val res = runCatching { fetch(lg, ymd) }
+            // Liga -> juegos (en "Todos" se buscan todas las ligas a la vez)
+            val res: Result<List<Pair<League, List<Game>>>> = runCatching {
+                if (lg == League.TODOS) {
+                    val futures = League.values().filter { it != League.TODOS }
+                        .map { l -> l to pool.submit<List<Game>> { runCatching { fetch(l, ymd) }.getOrDefault(emptyList()) } }
+                    futures.map { (l, f) -> l to f.get() }.filter { it.second.isNotEmpty() }
+                } else {
+                    listOf(lg to fetch(lg, ymd))
+                }
+            }
             runOnUiThread {
-                if (isFinishing || isDestroyed || lg != league) return@runOnUiThread
+                if (isFinishing || isDestroyed || token != reqId) return@runOnUiThread
                 loading.visibility = View.GONE
-                res.onFailure { message("No se pudieron cargar los juegos.\n${it.message ?: ""}") }
-                res.onSuccess { games ->
-                    if (games.isEmpty()) message("No hay juegos de ${lg.label.substringAfter(' ')} este día.")
-                    else games.forEach { list.addView(gameCard(it)) }
+                res.onFailure {
+                    if (!quiet) message("No se pudieron cargar los juegos.\n${it.message ?: ""}")
+                }
+                res.onSuccess { groups ->
+                    list.removeAllViews()
+                    val total = groups.sumOf { it.second.size }
+                    if (total == 0) {
+                        message(
+                            if (lg == League.TODOS) "No hay juegos este día."
+                            else "No hay juegos de ${lg.label.substringAfter(' ')} este día."
+                        )
+                        return@onSuccess
+                    }
+                    if (lg == League.TODOS) {
+                        val live = groups.sumOf { g -> g.second.count { it.state == "in" } }
+                        list.addView(TextView(this).apply {
+                            text = "$total juegos" + if (live > 0) " · 🔴 $live en vivo" else ""
+                            textSize = 13f
+                            setTextColor(0xFF9CA3AF.toInt())
+                            setPadding(dp(16), dp(4), dp(16), 0)
+                        })
+                        // Ligas con juegos en vivo primero
+                        groups.sortedBy { g -> if (g.second.any { it.state == "in" }) 0 else 1 }
+                            .forEach { (l, games) ->
+                                list.addView(leagueHeader(l))
+                                games.forEach { list.addView(gameCard(it)) }
+                            }
+                    } else {
+                        groups.first().second.forEach { list.addView(gameCard(it)) }
+                    }
+                    if (dayOffset == 0) list.addView(TextView(this).apply {
+                        text = "Se actualiza solo cada 30 segundos"
+                        textSize = 11f
+                        gravity = Gravity.CENTER
+                        setTextColor(0xFF6B7280.toInt())
+                        setPadding(0, dp(10), 0, 0)
+                    })
                 }
             }
         }
+    }
+
+    private fun leagueHeader(l: League) = TextView(this).apply {
+        text = l.label
+        textSize = 17f
+        setTypeface(typeface, Typeface.BOLD)
+        setTextColor(t.accent)
+        setPadding(dp(16), dp(16), dp(16), dp(4))
     }
 
     private fun fetch(lg: League, ymd: String): List<Game> {
