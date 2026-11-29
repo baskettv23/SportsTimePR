@@ -75,7 +75,7 @@ object M3uParser {
                         val vod = SportClassifier.isVod(group, n, url)
                         val cat = if (vod) null else SportClassifier.classify(group, n, tvgId)
                         if (cat != null || !onlySports) {
-                            out.add(Channel(n, url, logo, group, ua, ref, cat ?: Sport.OTROS, source))
+                            out.add(Channel(n, url, logo, group, ua, ref, cat ?: Sport.OTROS, source, tvgId))
                         }
                     }
                     name = null; logo = null; group = ""; tvgId = ""; ua = null; ref = null

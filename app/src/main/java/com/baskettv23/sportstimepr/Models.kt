@@ -31,7 +31,8 @@ data class Channel(
     val userAgent: String?,
     val referrer: String?,
     val category: Sport,
-    val source: String
+    val source: String,
+    val tvgId: String = ""
 )
 
 data class M3uList(val name: String, val url: String)

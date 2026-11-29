@@ -20,8 +20,8 @@ object SportClassifier {
 
     // El orden importa: de lo más específico a lo más general.
     private val rules: List<Pair<Sport, Regex>> = listOf(
-        Sport.NBA to kw("nba", "wnba", "nba tv", "league pass", "basket", "basketball",
-            "baloncesto", "bsn", "euroleague", "acb"),
+        Sport.NBA to kw("nba", "wnba", "nba tv", "league pass", "basketball", "basquet",
+            "basquetbol", "baloncesto", "bsn", "euroleague", "acb", "fiba", "sport basket", "basket tv"),
         Sport.NHL to kw("nhl", "hockey"),
         Sport.MLB to kw("mlb", "mlb network", "baseball", "beisbol", "lidom", "lbprc",
             "lmp", "lmb", "serie del caribe", "pelota invernal"),
@@ -62,7 +62,7 @@ object SportClassifier {
     }
 
     private val episode = Regex(
-        "(?<![a-z0-9])(s\\d{1,2}\\s?e\\d{1,3}|s0\\d|\\d{1,2}x\\d{2}|temporada|capitulo|episodio|episode|season|ep\\s?\\d{1,3})(?![a-z0-9])"
+        "(?<![a-z0-9])(s\\d{1,2}\\s?e\\d{1,3}|s\\d{1,2}\\s*[-:]\\s*\\d{1,3}|s0\\d|\\d{1,2}x\\d{2}|temporada|capitulo|episodio|episode|season|ep\\s?\\d{1,3})(?![a-z0-9])"
     )
     private val vodGroup = Regex(
         "(?<![a-z0-9])(series?|peliculas?|movies?|films?|vod|novelas?|cine|estrenos|docuseries)(?![a-z0-9])"
@@ -76,7 +76,8 @@ object SportClassifier {
         return episode.containsMatchIn(n) ||
             vodGroup.containsMatchIn(g) ||
             u.contains("/series/") || u.contains("/movie/") || u.contains("/movies/") ||
-            u.endsWith(".mkv") || u.endsWith(".avi")
+            u.endsWith(".mkv") || u.endsWith(".avi") || u.endsWith(".mp4") ||
+            u.endsWith(".mov") || u.endsWith(".m4v") || u.endsWith(".wmv")
     }
 
     fun classify(group: String, name: String, tvgId: String): Sport? {

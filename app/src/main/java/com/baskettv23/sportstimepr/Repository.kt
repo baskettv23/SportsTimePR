@@ -141,7 +141,7 @@ class Repository(ctx: Context) {
             arr.put(JSONObject()
                 .put("n", it.name).put("u", it.url).put("l", it.logo ?: "")
                 .put("g", it.group).put("ua", it.userAgent ?: "").put("r", it.referrer ?: "")
-                .put("c", it.category.name).put("s", it.source))
+                .put("c", it.category.name).put("s", it.source).put("t", it.tvgId))
         }
         val tmp = File(cacheFile.parentFile, "channels.tmp")
         tmp.writeText(arr.toString())
@@ -155,17 +155,27 @@ class Repository(ctx: Context) {
         if (!cacheFile.exists()) return emptyList()
         return try {
             val arr = JSONArray(cacheFile.readText())
-            (0 until arr.length()).map {
+            val sportsOnly = onlySports
+            (0 until arr.length()).mapNotNull {
                 val o = arr.getJSONObject(it)
+                val name = o.optString("n")
+                val url = o.optString("u")
+                val group = o.optString("g")
+                // Se vuelve a clasificar con las reglas actuales (quita episodios, películas…)
+                if (SportClassifier.isVod(group, name, url)) return@mapNotNull null
+                val tvgId = o.optString("t")
+                val cat = SportClassifier.classify(group, name, tvgId)
+                if (cat == null && sportsOnly) return@mapNotNull null
                 Channel(
-                    name = o.optString("n"),
-                    url = o.optString("u"),
+                    name = name,
+                    url = url,
                     logo = o.optString("l").ifBlank { null },
-                    group = o.optString("g"),
+                    group = group,
                     userAgent = o.optString("ua").ifBlank { null },
                     referrer = o.optString("r").ifBlank { null },
-                    category = Sport.from(o.optString("c")),
-                    source = o.optString("s")
+                    category = cat ?: Sport.from(o.optString("c")),
+                    source = o.optString("s"),
+                    tvgId = tvgId
                 )
             }
         } catch (e: Throwable) {
